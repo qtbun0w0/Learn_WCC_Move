@@ -1,0 +1,25 @@
+#board-container {
+  width: 100%;
+  /* แนวตั้ง: ยึดความกว้างจอ แต่ไม่เกิน 560px และไม่ให้สูงเกินพื้นที่จอ */
+  max-width: min(94vw, 62dvh, 560px);
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+#chessboard.cg-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+}
+
+/* แนวนอน / จอใหญ่ (iPad แนวนอน, Desktop): ขยายกระดานให้เต็มความสูงจอได้มากขึ้น */
+@media (min-width: 768px) and (orientation: landscape) {
+  #board-container {
+    width: min(56vw, calc(100dvh - 110px), 640px);
+    max-width: none;
+    margin: 0;
+  }
+}

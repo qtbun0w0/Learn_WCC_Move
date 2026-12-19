@@ -1,0 +1,19 @@
+{
+  "name": "wwc-chess-trainer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "chess.js": "^1.0.0",
+    "chessground": "^9.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}
