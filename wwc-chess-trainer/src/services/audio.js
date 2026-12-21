@@ -2,15 +2,44 @@ export class AudioService {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this._bindUnlock();
+  }
+
+  _bindUnlock() {
+    if (typeof window === 'undefined') return;
+    const unlock = () => {
+      const ctx = this._getCtx();
+      if (!ctx) return;
+      const done = () => {
+        if (ctx.state === 'running') {
+          window.removeEventListener('pointerdown', unlock, true);
+          window.removeEventListener('touchstart', unlock, true);
+          window.removeEventListener('click', unlock, true);
+        }
+      };
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(done).catch(() => {});
+      } else {
+        done();
+      }
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch {}
+    };
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+    window.addEventListener('click', unlock, { capture: true, passive: true });
   }
 
   _getCtx() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
     }
     return this.ctx;
   }
@@ -42,25 +71,36 @@ export class AudioService {
   playFinish() {
     if (this.muted) return;
     [523.25, 659.25, 783.99].forEach((freq, i) => {
-      setTimeout(() => this._tone(freq, freq, 0.14, 'sine', 0.18), i * 100);
+      this._tone(freq, freq, 0.14, 'sine', 0.18, i * 0.1);
     });
   }
 
-  _tone(startFreq, endFreq, duration, type, volume) {
+  _tone(startFreq, endFreq, duration, type, volume, delay = 0) {
     const ctx = this._getCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    if (!ctx) return;
 
-    osc.type = type;
-    osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
+    const playNow = () => {
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
 
-    gain.gain.setValueAtTime(volume, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.type = type;
+      osc.frequency.setValueAtTime(startFreq, start);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, start + duration);
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + duration);
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.01);
+    };
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(playNow).catch(() => {});
+    } else {
+      playNow();
+    }
   }
 }
