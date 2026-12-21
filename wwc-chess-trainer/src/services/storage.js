@@ -1,9 +1,10 @@
+import { Preferences } from '@capacitor/preferences';
 const PREFIX = 'wwc_trainer_';
 
 export class StorageService {
   async get(key, fallback = null) {
     try {
-      const raw = localStorage.getItem(PREFIX + key);
+      const { value: raw } = await Preferences.get({ key: PREFIX + key });
       return raw !== null ? JSON.parse(raw) : fallback;
     } catch {
       return fallback;
@@ -12,7 +13,7 @@ export class StorageService {
 
   async set(key, value) {
     try {
-      localStorage.setItem(PREFIX + key, JSON.stringify(value));
+      await Preferences.set({ key: PREFIX + key, value: JSON.stringify(value) });
     } catch (err) {
       console.error('Storage set error:', err);
     }
@@ -20,7 +21,7 @@ export class StorageService {
 
   async remove(key) {
     try {
-      localStorage.removeItem(PREFIX + key);
+      await Preferences.remove({ key: PREFIX + key });
     } catch (err) {
       console.error('Storage remove error:', err);
     }
